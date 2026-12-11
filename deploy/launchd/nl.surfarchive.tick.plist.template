@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key>
+  <string>nl.surfarchive.tick</string>
+  <key>ProgramArguments</key>
+  <array>
+    <string>@NODE@</string>
+    <string>--disable-warning=ExperimentalWarning</string>
+    <string>@PROJECT@/src/cli.ts</string>
+    <string>tick</string>
+  </array>
+  <key>WorkingDirectory</key>
+  <string>@PROJECT@</string>
+  <!-- Calendar firings missed during sleep run once on wake (StartInterval would skip them). -->
+  <key>StartCalendarInterval</key>
+  <array>
+    <dict><key>Minute</key><integer>0</integer></dict>
+    <dict><key>Minute</key><integer>10</integer></dict>
+    <dict><key>Minute</key><integer>20</integer></dict>
+    <dict><key>Minute</key><integer>30</integer></dict>
+    <dict><key>Minute</key><integer>40</integer></dict>
+    <dict><key>Minute</key><integer>50</integer></dict>
+  </array>
+  <key>StandardOutPath</key>
+  <string>@PROJECT@/logs/tick.log</string>
+  <key>StandardErrorPath</key>
+  <string>@PROJECT@/logs/tick.log</string>
+</dict>
+</plist>

@@ -1,0 +1,27 @@
+{
+  "name": "surf-archive",
+  "private": true,
+  "type": "module",
+  "description": "Personal archive of surf cam images, measured conditions and forecasts",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "cli": "node --disable-warning=ExperimentalWarning src/cli.ts",
+    "tick": "node --disable-warning=ExperimentalWarning src/cli.ts tick",
+    "serve": "node --disable-warning=ExperimentalWarning src/cli.ts serve",
+    "test": "node --disable-warning=ExperimentalWarning --test \"test/**/*.test.ts\"",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "hono": "^5.0.1",
+    "smol-toml": "^1.9.1",
+    "suncalc": "^2.1.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^24.19.5",
+    "typescript": "^7.0.2"
+  }
+}
