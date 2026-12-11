@@ -40,6 +40,12 @@ for label in "${LABELS[@]}"; do
   sed -e "s|@NODE@|$NODE|g" -e "s|@PROJECT@|$PROJECT|g" "deploy/launchd/$label.plist.template" > "$plist"
   plutil -lint -s "$plist"
   launchctl bootout "gui/$UID/$label" 2>/dev/null || true
+  # bootout returns before a running job has fully stopped; bootstrap fails with
+  # "5: Input/output error" until it has, so wait for the old job to be gone.
+  for _ in {1..20}; do
+    launchctl print "gui/$UID/$label" >/dev/null 2>&1 || break
+    sleep 0.5
+  done
   launchctl bootstrap "gui/$UID" "$plist"
   echo "loaded $label"
 done
