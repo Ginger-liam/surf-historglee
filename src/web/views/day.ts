@@ -47,7 +47,7 @@ function capture(c: CaptureView, tz: string, showSpot: boolean) {
   if (c.status === "missed") return html`<section class="capture missed"><h2>${slot}${showSpot ? ` · ${c.spot_name}` : ""} · missed <small>(no capture was made)</small></h2></section>`;
   return html`<section class="capture" id="c${c.id}">
 <h2>${slot}${showSpot ? ` · ${c.spot_name}` : ""} ${badge(c.status)} <small>captured ${c.captured_at ? localTime(new Date(c.captured_at), tz) : "–"}${c.manual ? " · manual" : ""}</small></h2>
-<div class="cams">${c.snapshots.map(
+<div class="cams">${c.snapshots.filter((s) => s.status !== "stale").map(
     (s) => html`<figure class="cam">
 ${s.path ? html`<a href="/images/${s.path.replace(/^images\//, "")}"><img src="/images/${s.path.replace(/^images\//, "")}" loading="lazy" alt="${s.cam_name} at ${slot}" width="1280" height="720"></a>` : html`<div class="noimg">no image</div>`}
 <figcaption>${s.credit_url ? html`<a href="${s.credit_url}" rel="noopener">${s.cam_name}</a>` : s.cam_name}${s.status !== "ok" ? html` ${badge(s.status)} <small class="err">${s.error ?? ""}</small>` : ""}</figcaption>

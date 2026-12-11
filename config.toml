@@ -19,13 +19,20 @@ name = "Scheveningen"
 lat = 52.108
 lon = 4.24
 
-  # Removed 2026-12-11: both streams are live, but YouTube's preview image for
-  # them is frozen (Hartbeach since 2024, Aloha De Noord since 2026-12-10 13:05),
-  # so every capture would store an old picture. Re-add if their previews update:
-  #   id = "scheveningen-hartbeach", name = "Hartbeach", youtube_id = "8nn9fAr9LCE",
-  #   credit_url = "https://www.hartbeach.nl/"
-  #   id = "scheveningen-aloha", name = "Aloha De Noord", youtube_id = "pa7g8EaPwt8",
-  #   credit_url = "https://www.alohasurf.nl/"
+  # Hartbeach and Aloha De Noord: on 2026-12-11 YouTube's preview image for both was
+  # frozen (a 2024 frame and 2026-12-10 13:05). Frozen previews are detected and
+  # skipped, so these are picked up automatically once their previews update.
+  [[spots.cams]]
+  id = "scheveningen-hartbeach"
+  name = "Hartbeach"
+  youtube_id = "8nn9fAr9LCE"
+  credit_url = "https://www.hartbeach.nl/"
+
+  [[spots.cams]]
+  id = "scheveningen-aloha"
+  name = "Aloha De Noord"
+  youtube_id = "pa7g8EaPwt8"
+  credit_url = "https://www.alohasurf.nl/"
 
   [[spots.cams]]
   id = "scheveningen-hotel-marina"

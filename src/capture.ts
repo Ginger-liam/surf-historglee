@@ -12,12 +12,16 @@ import { localDate, toIso } from "./time.ts";
 
 export type CaptureOutcome = Exclude<CaptureStatus, "running" | "missed"> | "skipped";
 
+/**
+ * A `stale` (frozen) cam is skipped, not a failure: it neither counts as an image
+ * nor turns the capture `partial`.
+ */
 export function computeStatus(r: Pick<CaptureResults, "snapshots" | "observations" | "forecast">): Exclude<CaptureStatus, "running" | "missed"> {
-  const anyImage = r.snapshots.some((s) => s.status === "ok" || s.status === "stale");
+  const anyImage = r.snapshots.some((s) => s.status === "ok");
   const anyValue = r.observations.some((o) => o.value !== null);
   if (!anyImage && !anyValue && r.forecast.status === "error") return "failed";
   const allGood =
-    r.snapshots.every((s) => s.status === "ok") &&
+    r.snapshots.every((s) => s.status === "ok" || s.status === "stale") &&
     r.observations.every((o) => o.value !== null && !o.stale) &&
     r.forecast.status === "ok";
   return allGood ? "ok" : "partial";
@@ -64,7 +68,14 @@ export async function runCapture(args: {
       const base = { camId: cam.id, camName: cam.name, youtubeId: cam.youtube_id, creditUrl: cam.credit_url ?? null };
       if (r.status !== "ok") return { ...base, status: r.status, variant: null, path: null, bytes: null, sha256: null, error: r.error };
       const sha256 = createHash("sha256").update(r.bytes).digest("hex");
-      const stale = db.lastImageSha(cam.id) === sha256;
+      if (db.lastImageSha(cam.id) === sha256) {
+        // Frozen preview: YouTube keeps serving an old frame. Record it, but don't store the picture.
+        const since = db.firstSeenSha(cam.id, sha256);
+        return {
+          ...base, status: "stale", variant: r.variant, path: null, bytes: null, sha256,
+          error: `preview frozen${since ? ` since ${since}` : ""}: not saved`,
+        };
+      }
       const rel = imagePath(spot.id, cam.id, now, config.timezone);
       try {
         const abs = join(config.data_dir, rel);
@@ -73,10 +84,7 @@ export async function runCapture(args: {
       } catch (err) {
         return { ...base, status: "error", variant: r.variant, path: null, bytes: null, sha256: null, error: `saving image: ${errorMessage(err)}` };
       }
-      return {
-        ...base, status: stale ? "stale" : "ok", variant: r.variant, path: rel, bytes: r.bytes.length, sha256,
-        error: stale ? "image identical to the previous one (frozen stream?)" : null,
-      };
+      return { ...base, status: "ok", variant: r.variant, path: rel, bytes: r.bytes.length, sha256, error: null };
     });
 
     const observations: ObservationResult[] = spot.observations.flatMap((o, i) =>
@@ -96,7 +104,7 @@ export async function runCapture(args: {
     const status = computeStatus(results);
     db.finishCapture(id, status, results);
 
-    for (const s of snapshots) if (s.status !== "ok") db.addEvent("warn", spot.id, `youtube:${s.camId}`, `${s.status}: ${s.error}`, nowIso);
+    for (const s of snapshots) if (s.status === "offline" || s.status === "error") db.addEvent("warn", spot.id, `youtube:${s.camId}`, `${s.status}: ${s.error}`, nowIso);
     for (const o of observations) {
       if (o.error) db.addEvent("warn", spot.id, `rws:${o.station}`, `${o.code}: ${o.error}`, nowIso);
       else if (o.stale) db.addEvent("warn", spot.id, `rws:${o.station}`, `${o.code}: value from ${o.observedAt} is stale`, nowIso);

@@ -272,16 +272,17 @@ lon = 4.24
 
 | Cam             | YouTube ID    | In `config.toml` |
 | :-------------- | :------------ | :--------------- |
-| Hartbeach       | `8nn9fAr9LCE` | removed (frozen preview) |
-| Aloha De Noord  | `pa7g8EaPwt8` | removed (frozen preview) |
+| Hartbeach       | `8nn9fAr9LCE` | yes (preview frozen on 2026-12-11) |
+| Aloha De Noord  | `pa7g8EaPwt8` | yes (preview frozen on 2026-12-11) |
 | Hotel Marina (Aloha's "De Zuid" webcam) | `XB2T9RjIM-g` | yes |
 | Boulevard Hotel | `A5kXiKzbBFs` | yes |
 
 On 2026-12-11 the first two streams were live, but YouTube's preview image for
 them was frozen (Hartbeach at a 2024 frame, Aloha De Noord at 2026-12-10 13:05;
-every preview size had the same ETag). The owner chose to remove them rather
-than add frame grabs (Alternative B). They are kept as a comment in
-`config.toml`, ready to re-add if their previews start updating. The test
+every preview size had the same ETag). The owner first removed them, then the
+same day re-added them once frozen previews were skipped instead of stored:
+their images appear automatically whenever YouTube updates the preview again.
+Frame grabs (Alternative B) remain declined. The test
 suite uses its own 4-cam copy, `test/fixtures/config.toml`.
 
 Stations, chosen on 2026-12-11 as the nearest with fresh data (about 30 minutes
@@ -362,10 +363,11 @@ For one spot and one slot:
     about 40 seconds.
 3.  **Save.** Write the image files. Then, in one transaction, insert snapshot,
     observation and forecast rows and set the final status:
-    *   `failed`: no snapshot is `ok` or `stale`, no observation has a value,
-        and the forecast is `error`.
-    *   `ok`: every snapshot is `ok`, every observation has a value and is not
-        stale, and the forecast is `ok`.
+    *   `failed`: no snapshot is `ok`, no observation has a value, and the
+        forecast is `error`.
+    *   `ok`: every snapshot is `ok` or `stale` (a frozen preview is skipped,
+        not a failure), every observation has a value and is not stale, and
+        the forecast is `ok`.
     *   `partial`: everything in between.
 4.  **Log failures.** Every failed source, and every stale measurement or
     image, also writes an `events` row (level `warn`, timestamped with the
@@ -388,8 +390,16 @@ For one spot and one slot:
     *   `offline`: both URLs return 404 ("preview image not found: stream
         ended or ID changed");
     *   `error`: anything else (timeout, 5xx, wrong content type).
-*   **Frozen stream:** if the SHA-256 hash equals that of the same cam's
-    previous saved image, the status is `stale`. The file is still saved.
+*   **Frozen preview:** if the SHA-256 hash equals that of the same cam's
+    previous image, the status is `stale` and the file is **not** saved
+    (`path` is null; the hash is kept so the next capture can compare). The
+    error text says since when: `preview frozen since <captured_at of the first
+    snapshot with that hash>: not saved`. A frozen cam is skipped, not a
+    failure: it does not make the capture `partial`, logs no event, does not
+    count towards the 3-in-a-row flag, and is hidden on the day page. It is
+    shown on the status page. When the preview starts updating again, the next
+    capture saves it as `ok`. Limitation: the first capture of a frame that is
+    already frozen cannot tell, so it is saved as `ok`.
 *   **File path:**
     `data/images/<spot>/<YYYY>/<MM>/<DD>/<cam>_<YYYYMMDD>T<HHMM>Z.jpg`. The
     folders use the local date and the file name the UTC time, both of the
@@ -591,7 +601,8 @@ Each capture shows:
     time, and "manual" when applicable.
 *   **Cam images:** each image is served at full size with
     `loading="lazy"`, links to itself, and shows the cam name and a credit link.
-    A badge marks `stale`, `offline` or `error`, with the error text.
+    A badge marks `offline` or `error`, with the error text. `stale`
+    (frozen) snapshots have no image and are left out.
 *   **A Forecast vs Measured table:**
 
 | Row             | Forecast (Open-Meteo)                                   | Measured (Rijkswaterstaat) |
@@ -621,9 +632,10 @@ Other states on the day page:
 *   the last tick time and its age;
 *   any current config error;
 *   per spot, the next slot and the last capture status;
-*   per cam, the last saved image time, its latest error, and how many
-    captures in a row had no `ok` image, counted over its last 50 snapshots
-    (3 or more is flagged "check the stream ID");
+*   per cam, the last saved image time, its latest problem (a frozen
+    preview is shown muted, not as an error), and how many captures in a row
+    were `offline` or `error`, counted over its last 50 snapshots (3 or more
+    is flagged "check the stream ID");
 *   per station parameter, the last value and its age;
 *   the last forecast that was not an `error` (`ok` or `partial`);
 *   missed slots in the last 7 days;
@@ -634,7 +646,8 @@ Other states on the day page:
     old;
 *   `config.toml` currently has an error (the last valid config is in use);
 *   a capture in the last 24 hours is `failed` or `missed`;
-*   a cam has 3 or more captures in a row without an `ok` image.
+*   a cam has 3 or more captures in a row that are `offline` or `error`
+    (a frozen, `stale` preview ends the run).
 
 `partial` captures and stale values appear on the day and status pages but do
 not trigger the banner, because one dead sensor would otherwise keep it on
@@ -827,7 +840,7 @@ updates.
 | Risk | Impact | Mitigation / how it shows |
 | :--- | :----- | :------------------------ |
 | YouTube changes or removes the undocumented `*_live.jpg` preview URLs, or a stream restarts under a new ID | No images for affected cams | Cams turn `offline`; the banner and status page flag 3 failures in a row; the fix is a config edit or a new image source. |
-| YouTube stops updating a stream's preview image while the stream stays live (seen 2026-12-11: Hartbeach frozen at a 2024 frame, Aloha De Noord at the previous afternoon) | An old picture is stored as if current | The first capture cannot tell; from the second capture the identical hash marks it `stale`, and 3 in a row flag the cam. The fix is removing the cam or adding frame grabs (Alternative B). |
+| YouTube stops updating a stream's preview image while the stream stays live (seen 2026-12-11: Hartbeach frozen at a 2024 frame, Aloha De Noord at the previous afternoon) | An old picture is stored as if current | The first capture cannot tell; from the second capture the identical hash marks it `stale` and the image is no longer saved. No banner: it fixes itself when YouTube updates the preview. The status page shows "preview frozen since …". |
 | YouTube's terms are read as forbidding automated fetching of preview images | The method must change | Accepted by the owner (recorded in CLAUDE.md). Load is 4 small requests per slot, with a descriptive User-Agent. |
 | Rijkswaterstaat changes its API again (it moved once in 2025), or a station stops reporting | Missing measurements | zod validation turns changes into recorded errors; stale values are flagged; stations are a config edit. |
 | Rijkswaterstaat fixes the mHz/Hz `Fp` labelling | Wrong peak period | The conversion uses the value's size (> 1 means mHz), which is right either way. |
@@ -1150,7 +1163,7 @@ Running `npm run tick` twice in a row adds no capture rows.
     *   all sources OK → `ok`, 4 + 8 + 168 rows, 4 files on disk;
     *   one cam 404 → `partial` plus a `youtube:<cam>` event;
     *   every source failing → `failed`;
-    *   the same image twice → `stale`;
+    *   the same image twice → `stale`, not saved, capture still `ok`;
     *   a `running` row older than 30 min → `failed`;
     *   a tick after a simulated 2-day gap writes `missed` rows;
     *   a tick within grace retries a `failed` capture, which becomes `ok`
@@ -1168,8 +1181,9 @@ next-day links open the adjacent dates; `/status` shows the last tick time.
     each with snapshots, observations and the forecast row for the slot hour
     from its own run), `spotsInDb(db)`, `statusSummary(db, config, now)`,
     `bannerState(db, config, now)`. Cam streaks count only cams in the
-    current config: per cam, its newest snapshots (newest first) until one is
-    `ok`; `stale`, `offline` and `error` count, missed captures do not.
+    current config: per cam, its newest snapshots (newest first) while they are
+    `offline` or `error`; a `stale` snapshot ends the run, missed
+    captures do not count.
 30. **`src/web/format.ts`** (Create). Compass points, knots, rounding, ages.
 31. **`src/web/views/layout.ts`, `day.ts`, `status.ts`** (Create). Pages as
     under *Web pages*, with Hono's `html` template (escapes by default).

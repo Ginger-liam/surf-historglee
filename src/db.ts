@@ -236,6 +236,14 @@ export class Db {
       | undefined;
     return row?.sha256 ?? null;
   }
+
+  /** When this cam first returned this image (`captured_at` of the earliest snapshot with that hash). */
+  firstSeenSha(camId: string, sha256: string): string | null {
+    const row = this.sql
+      .prepare("SELECT min(c.captured_at) AS t FROM snapshots s JOIN captures c ON c.id = s.capture_id WHERE s.cam_id = ? AND s.sha256 = ?")
+      .get(camId, sha256) as { t: string | null } | undefined;
+    return row?.t ?? null;
+  }
 }
 
 export function openDb(file: string): Db {

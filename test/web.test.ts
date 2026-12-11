@@ -95,6 +95,19 @@ test("status flags a cam with 3 bad captures in a row, but not one removed from 
   assert.doesNotMatch(text, /check the stream ID/);
 });
 
+test("frozen previews are hidden on the day page and do not trigger the banner", async () => {
+  const { cap, net, get } = await setup();
+  net.sameImage = true;
+  for (const iso of ["2026-12-11T08:00:00Z", "2026-12-11T11:00:00Z", "2026-12-11T14:00:00Z"]) await cap(iso);
+  const day = (await get("/day/2026-12-11")).text;
+  assert.doesNotMatch(day, /class="banner"/);
+  assert.equal(day.match(/<figure class="cam">/g)!.length, 4); // only the first capture has images
+  assert.doesNotMatch(day, /badge stale/);
+  const status = (await get("/status")).text;
+  assert.doesNotMatch(status, /check the stream ID/);
+  assert.match(status, /<td class="muted">preview frozen since/);
+});
+
 test("image route serves files with an immutable cache header and refuses traversal", async () => {
   const { cap, get, db, dir } = await setup();
   writeFileSync(join(dir, "data", "secret.jpg"), "x");

@@ -48,8 +48,9 @@ Decisions made with the owner (2026-12-10/11):
 - **Snapshots:** YouTube's public live preview image (`i.ytimg.com/vi/<id>/maxresdefault_live.jpg`), not frames grabbed from the stream. The owner accepted the trade-off: lower quality and up to a few minutes old, but no stream download and no yt-dlp upkeep.
 - **Sources:** Open-Meteo `best_match` (forecast) and Rijkswaterstaat WaterWebservices (measurements); both are free and open.
 - **First spot:** Scheveningen with its 4 goedegolven.nl cams. More spots are config edits.
-  On 2026-12-11 the owner removed Hartbeach and Aloha De Noord: their streams are live, but YouTube's
-  preview image for them is frozen. Frame grabs (yt-dlp) were declined for now.
+  On 2026-12-11 Hartbeach and Aloha De Noord were removed because YouTube's preview image for them
+  was frozen, then re-added the same day: a frozen preview (same hash as last time) is now skipped,
+  not stored, and doesn't raise the banner. Frame grabs (yt-dlp) were declined for now.
 - **Scheduling:** a launchd tick every 10 minutes. Slots are whole hours, daylight only, default every 3 hours.
 - **Remote access:** `tailscale serve`, private to the tailnet. Tailscale is already installed on both Macs.
 

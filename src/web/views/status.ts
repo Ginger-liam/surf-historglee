@@ -14,8 +14,8 @@ ${opts.configError ? html`<div class="banner"><strong>config.toml error</strong>
 ${s.spots.map((p) => html`<tr><td>${p.name}</td><td>${p.nextSlot ? `${localDate(new Date(p.nextSlot), opts.tz)} ${localTime(new Date(p.nextSlot), opts.tz)}` : "–"}</td><td>${p.lastCapture ? html`${localTime(new Date(p.lastCapture.slot_time), opts.tz)} <span class="badge ${p.lastCapture.status}">${p.lastCapture.status}</span>` : "–"}</td></tr>`)}
 </tbody></table>
 <h2>Cams</h2>
-<table><thead><tr><th>Cam</th><th>YouTube ID</th><th>Last image</th><th>Captures without a good image</th><th>Last error</th></tr></thead><tbody>
-${s.cams.map((c) => html`<tr class="${c.streak >= STREAK_FLAG ? "flag" : ""}"><td>${c.spot} · ${c.name}</td><td><code>${c.youtube_id}</code></td><td>${when(c.lastImage)}</td><td>${c.streak}${c.streak >= STREAK_FLAG ? html` <strong class="err">check the stream ID</strong>` : ""}</td><td class="err">${c.lastError ?? ""}</td></tr>`)}
+<table><thead><tr><th>Cam</th><th>YouTube ID</th><th>Last image</th><th>Failed captures in a row</th><th>Last problem</th></tr></thead><tbody>
+${s.cams.map((c) => html`<tr class="${c.streak >= STREAK_FLAG ? "flag" : ""}"><td>${c.spot} · ${c.name}</td><td><code>${c.youtube_id}</code></td><td>${when(c.lastImage)}</td><td>${c.streak}${c.streak >= STREAK_FLAG ? html` <strong class="err">check the stream ID</strong>` : ""}</td><td class="${c.frozen ? "muted" : "err"}">${c.lastError ?? ""}</td></tr>`)}
 </tbody></table>
 <h2>Measurements</h2>
 <table><thead><tr><th>Station</th><th>Parameter</th><th>Last value</th><th>Measured</th><th>Latest error</th></tr></thead><tbody>

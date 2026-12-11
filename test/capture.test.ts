@@ -52,12 +52,26 @@ test("every source failing → failed, with no files", async () => {
   assert.ok(count("SELECT count(*) n FROM events") >= 4 + 8 + 1);
 });
 
-test("the same image as last time → stale (frozen stream)", async () => {
-  const { net, capture, count } = setup();
+test("the same image as last time → stale (frozen preview): recorded, not saved, capture still ok", async () => {
+  const { net, capture, count, db } = setup();
   net.sameImage = true;
   assert.equal(await capture(), "ok");
-  assert.equal(await capture(new Date("2026-12-11T14:00:00Z"), new Date("2026-12-11T14:00:30Z")), "partial");
-  assert.equal(count("SELECT count(*) n FROM snapshots WHERE status = 'stale'"), 4);
+  assert.equal(await capture(new Date("2026-12-11T14:00:00Z"), new Date("2026-12-11T11:01:00Z")), "ok");
+  assert.equal(count("SELECT count(*) n FROM snapshots WHERE status = 'stale' AND path IS NULL AND sha256 IS NOT NULL"), 4);
+  assert.equal(count("SELECT count(*) n FROM snapshots WHERE path IS NOT NULL"), 4);
+  const err = (db.sql.prepare("SELECT error FROM snapshots WHERE status = 'stale' LIMIT 1").get() as { error: string }).error;
+  assert.match(err, /^preview frozen since 2026-12-11T\d\d:\d\d:\d\dZ: not saved$/);
+  assert.equal(count("SELECT count(*) n FROM events WHERE source LIKE 'youtube:%'"), 0);
+});
+
+test("a frozen preview that starts updating again is saved as ok", async () => {
+  const { net, capture, count } = setup();
+  net.sameImage = true;
+  await capture();
+  await capture(new Date("2026-12-11T14:00:00Z"), new Date("2026-12-11T11:01:00Z"));
+  net.sameImage = false;
+  assert.equal(await capture(new Date("2026-12-11T15:00:00Z"), new Date("2026-12-11T11:01:30Z")), "ok");
+  assert.equal(count("SELECT count(*) n FROM snapshots WHERE status = 'ok' AND path IS NOT NULL"), 8);
 });
 
 test("a second capture of the same slot is skipped", async () => {

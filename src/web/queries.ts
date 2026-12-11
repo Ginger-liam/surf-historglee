@@ -52,12 +52,16 @@ export function spotsInDb(db: Db): { id: string; name: string }[] {
   return rows(db, "SELECT spot_id AS id, max(spot_name) AS name FROM captures GROUP BY spot_id ORDER BY spot_id");
 }
 
-/** Consecutive captures (newest first) in which this cam had no `ok` image. */
+/**
+ * Consecutive captures (newest first) in which this cam failed (`offline` or `error`).
+ * A frozen (`stale`) preview ends the streak: the stream ID works, YouTube just isn't
+ * updating the picture, and those captures are skipped on purpose.
+ */
 export function camStreak(db: Db, camId: string): number {
   const statuses = rows<{ status: string }>(db, "SELECT status FROM snapshots WHERE cam_id = ? ORDER BY id DESC LIMIT 50", camId);
   let n = 0;
   for (const s of statuses) {
-    if (s.status === "ok") break;
+    if (s.status !== "offline" && s.status !== "error") break;
     n++;
   }
   return n;
@@ -78,16 +82,21 @@ export function bannerState(db: Db, config: Config, now: Date): string[] {
   for (const spot of config.spots) {
     for (const cam of spot.cams) {
       const n = camStreak(db, cam.id);
-      if (n >= STREAK_FLAG) reasons.push(`Cam ${cam.name} (${spot.name}) has had no good image for ${n} captures in a row.`);
+      if (n >= STREAK_FLAG) reasons.push(`Cam ${cam.name} (${spot.name}) has failed for ${n} captures in a row.`);
     }
   }
   return reasons;
 }
 
+function lastSnapshot(db: Db, camId: string): { frozen: boolean; lastError: string | null } {
+  const last = one<{ status: string; error: string | null }>(db, "SELECT status, error FROM snapshots WHERE cam_id = ? ORDER BY id DESC LIMIT 1", camId);
+  return { frozen: last?.status === "stale", lastError: last?.error ?? null };
+}
+
 export interface StatusSummary {
   lastTick: string | null;
   spots: { id: string; name: string; nextSlot: string | null; lastCapture: { slot_time: string; status: string } | null }[];
-  cams: { spot: string; id: string; name: string; youtube_id: string; lastImage: string | null; streak: number; lastError: string | null }[];
+  cams: { spot: string; id: string; name: string; youtube_id: string; lastImage: string | null; streak: number; frozen: boolean; lastError: string | null }[];
   params: { station: string; code: string; value: number | null; unit: string | null; observed_at: string | null; lastError: string | null }[];
   lastForecast: string | null;
   missed: { spot_name: string; slot_time: string }[];
@@ -109,8 +118,8 @@ export function statusSummary(db: Db, config: Config, now: Date): StatusSummary 
     s.cams.map((c) => ({
       spot: s.name, id: c.id, name: c.name, youtube_id: c.youtube_id,
       lastImage: one<{ t: string | null }>(db, "SELECT max(cp.captured_at) AS t FROM snapshots sn JOIN captures cp ON cp.id = sn.capture_id WHERE sn.cam_id = ? AND sn.path IS NOT NULL", c.id)!.t,
+      ...lastSnapshot(db, c.id),
       streak: camStreak(db, c.id),
-      lastError: one<{ error: string | null }>(db, "SELECT error FROM snapshots WHERE cam_id = ? ORDER BY id DESC LIMIT 1", c.id)?.error ?? null,
     })),
   );
   const params = config.spots.flatMap((s) =>

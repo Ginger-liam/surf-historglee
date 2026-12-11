@@ -44,7 +44,7 @@ export function fakeNet(now: () => Date): FakeNet {
     if (url.includes("i.ytimg.com")) {
       const id = url.split("/")[4]!;
       if (down.has(`youtube:${id}`)) return new Response("", { status: 404 });
-      return new Response(fakeJpeg(fn.sameImage ? 1 : ++counter), { status: 200, headers: { "content-type": "image/jpeg" } });
+      return new Response(fakeJpeg(fn.sameImage ? 0 : ++counter), { status: 200, headers: { "content-type": "image/jpeg" } });
     }
     if (url.includes("rijkswaterstaat")) {
       const station = JSON.parse(String(init?.body)).LocatieLijst[0].Code as string;
