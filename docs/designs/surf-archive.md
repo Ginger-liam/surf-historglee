@@ -270,12 +270,19 @@ lon = 4.24
 
 **First spot: Scheveningen.** Its cams, taken from goedegolven.nl:
 
-| Cam             | YouTube ID    |
-| :-------------- | :------------ |
-| Hartbeach       | `8nn9fAr9LCE` |
-| Aloha           | `pa7g8EaPwt8` |
-| Hotel Marina    | `XB2T9RjIM-g` |
-| Boulevard Hotel | `A5kXiKzbBFs` |
+| Cam             | YouTube ID    | In `config.toml` |
+| :-------------- | :------------ | :--------------- |
+| Hartbeach       | `8nn9fAr9LCE` | removed (frozen preview) |
+| Aloha De Noord  | `pa7g8EaPwt8` | removed (frozen preview) |
+| Hotel Marina (Aloha's "De Zuid" webcam) | `XB2T9RjIM-g` | yes |
+| Boulevard Hotel | `A5kXiKzbBFs` | yes |
+
+On 2026-12-11 the first two streams were live, but YouTube's preview image for
+them was frozen (Hartbeach at a 2024 frame, Aloha De Noord at 2026-12-10 13:05;
+every preview size had the same ETag). The owner chose to remove them rather
+than add frame grabs (Alternative B). They are kept as a comment in
+`config.toml`, ready to re-add if their previews start updating. The test
+suite uses its own 4-cam copy, `test/fixtures/config.toml`.
 
 Stations, chosen on 2026-12-11 as the nearest with fresh data (about 30 minutes
 old):
@@ -820,7 +827,7 @@ updates.
 | Risk | Impact | Mitigation / how it shows |
 | :--- | :----- | :------------------------ |
 | YouTube changes or removes the undocumented `*_live.jpg` preview URLs, or a stream restarts under a new ID | No images for affected cams | Cams turn `offline`; the banner and status page flag 3 failures in a row; the fix is a config edit or a new image source. |
-| An ended stream keeps serving its last preview image with HTTP 200 (seen 2026-12-11: the Hartbeach image showed a 2024 timestamp at night) | An old picture is stored as if current | The first capture cannot tell; from the second capture the identical hash marks it `stale`, and 3 in a row flag the cam. |
+| YouTube stops updating a stream's preview image while the stream stays live (seen 2026-12-11: Hartbeach frozen at a 2024 frame, Aloha De Noord at the previous afternoon) | An old picture is stored as if current | The first capture cannot tell; from the second capture the identical hash marks it `stale`, and 3 in a row flag the cam. The fix is removing the cam or adding frame grabs (Alternative B). |
 | YouTube's terms are read as forbidding automated fetching of preview images | The method must change | Accepted by the owner (recorded in CLAUDE.md). Load is 4 small requests per slot, with a descriptive User-Agent. |
 | Rijkswaterstaat changes its API again (it moved once in 2025), or a station stops reporting | Missing measurements | zod validation turns changes into recorded errors; stale values are flagged; stations are a config edit. |
 | Rijkswaterstaat fixes the mHz/Hz `Fp` labelling | Wrong peak period | The conversion uses the value's size (> 1 means mHz), which is right either way. |

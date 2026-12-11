@@ -2,14 +2,17 @@
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { defaultConfigPath, parseConfig, type Config } from "../src/config.ts";
+import { parseConfig, type Config } from "../src/config.ts";
 import type { FetchFn } from "../src/http.ts";
 
 export const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), "utf8");
 
+/** The 4-cam test config (a fixed copy, independent of the live config.toml). */
+export const fixtureConfigText = () => fixture("config.toml");
+
 export function tempConfig(): Config {
   const dir = mkdtempSync(join(tmpdir(), "surf-archive-test-"));
-  const text = readFileSync(defaultConfigPath(), "utf8").replace('data_dir = "data"', `data_dir = "${join(dir, "data")}"`);
+  const text = fixtureConfigText().replace('data_dir = "data"', `data_dir = "${join(dir, "data")}"`);
   return parseConfig(text, dir);
 }
 

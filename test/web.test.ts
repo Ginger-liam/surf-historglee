@@ -3,19 +3,18 @@ import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { defaultConfigPath } from "../src/config.ts";
 import { runCapture } from "../src/capture.ts";
 import { openDb } from "../src/db.ts";
 import { compass, wind } from "../src/web/format.ts";
 import { createApp, createConfigState } from "../src/web/server.ts";
-import { fakeNet } from "./helpers.ts";
+import { fakeNet, fixtureConfigText } from "./helpers.ts";
 
 const NOW = new Date("2026-12-11T14:20:00Z"); // 15:20 local
 
 async function setup(opts: { lastTick?: string } = {}) {
   const dir = mkdtempSync(join(tmpdir(), "surf-archive-web-"));
   const configPath = join(dir, "config.toml");
-  writeFileSync(configPath, readFileSync(defaultConfigPath(), "utf8"));
+  writeFileSync(configPath, fixtureConfigText());
   const configState = createConfigState(configPath);
   const { config } = configState.get();
   const db = openDb(join(config.data_dir, "archive.db"));

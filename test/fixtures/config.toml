@@ -1,0 +1,58 @@
+# Test fixture: the original 4-cam Scheveningen config (tests must not depend on the live config.toml).
+# Surf Archive configuration. Edits take effect at the next tick (within 10 minutes);
+# the web server picks them up automatically. See docs/designs/surf-archive.md.
+
+timezone = "Europe/Amsterdam"
+data_dir = "data"                 # relative to the project folder, or an absolute path
+
+[schedule]
+interval_minutes = 180            # multiple of 60, from 60 to 720; slots at 00:00 + n × interval (local time)
+daylight_margin_minutes = 0       # 0..120; only slots between sunrise + margin and sunset − margin
+grace_minutes = 60                # a slot can still be captured (or retried) this long after its time
+
+[web]
+host = "0.0.0.0"
+port = 8787
+
+[[spots]]
+id = "scheveningen"
+name = "Scheveningen"
+lat = 52.108
+lon = 4.24
+
+  [[spots.cams]]
+  id = "scheveningen-hartbeach"
+  name = "Hartbeach"
+  youtube_id = "8nn9fAr9LCE"
+  credit_url = "https://www.hartbeach.nl/"
+
+  [[spots.cams]]
+  id = "scheveningen-aloha"
+  name = "Aloha"
+  youtube_id = "pa7g8EaPwt8"
+  credit_url = "https://www.alohasurf.nl/"
+
+  [[spots.cams]]
+  id = "scheveningen-hotel-marina"
+  name = "Hotel Marina"
+  youtube_id = "XB2T9RjIM-g"
+  credit_url = "https://www.inntelhotels.nl/denhaagmarinabeach/"
+
+  [[spots.cams]]
+  id = "scheveningen-boulevard-hotel"
+  name = "Boulevard Hotel"
+  youtube_id = "A5kXiKzbBFs"
+  credit_url = "http://www.boulevardhotel.nl/"
+
+  # Rijkswaterstaat stations (nearest with live data, checked 2026-12-11)
+  [[spots.observations]]
+  station = "maasgeul.2"          # wave buoy off Hoek van Holland, ~19 km SW
+  params = ["Hm0", "Tm02", "Fp", "Th0", "Th3"]
+
+  [[spots.observations]]
+  station = "hoekvanholland"      # wind, ~17 km SSW
+  params = ["WINDSHD", "WINDRTG"]
+
+  [[spots.observations]]
+  station = "scheveningen"        # water level, harbour
+  params = ["WATHTE"]
